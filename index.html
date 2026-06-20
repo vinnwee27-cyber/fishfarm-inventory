@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Fish Farm Inventory</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a1628;
+      --surface: #112240;
+      --surface2: #1a3a5c;
+      --accent: #00b4d8;
+      --accent2: #48cae4;
+      --siakap: #3a86ff;
+      --kaci: #ff6b35;
+      --mixed: linear-gradient(135deg, #3a86ff 50%, #ff6b35 50%);
+      --house: #4a4a6a;
+      --empty: #1a2a3a;
+      --success: #06d6a0;
+      --warning: #ffd166;
+      --danger: #ef476f;
+      --text: #e8f4f8;
+      --text-muted: #7fa8c9;
+      --border: #2a4a6a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── LANGUAGE SELECTOR ─── */
+    #lang-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 20px;
+      padding: 20px;
+    }
+    .lang-logo {
+      font-size: 60px;
+      margin-bottom: 10px;
+    }
+    .lang-title {
+      font-size: 22px;
+      color: var(--accent2);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .lang-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .lang-btn {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      color: var(--text);
+    }
+    .lang-btn:hover, .lang-btn:active {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+    .lang-btn .flag { font-size: 32px; display: block; margin-bottom: 6px; }
+    .lang-btn .name { font-size: 15px; font-weight: 600; }
+
+    /* ─── MAIN APP ─── */
+    #app { display: none; }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-title { font-size: 17px; font-weight: 700; color: var(--accent2); }
+    .header-sub { font-size: 12px; color: var(--text-muted); }
+    .lang-switch-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1;
+      padding: 12px 4px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+    /* ─── FARM MAP ─── */
+    .map-container { padding: 12px; }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .legend-dot {
+      width: 14px; height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .grid-wrapper {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .grid-header-row {
+      display: flex;
+      margin-left: 28px;
+      margin-bottom: 2px;
+    }
+    .grid-col-label {
+      width: 52px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .grid-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .grid-row-label {
+      width: 26px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .grid-cell {
+      width: 50px;
+      height: 50px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin: 1px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      text-align: center;
+      transition: all 0.15s;
+      position: relative;
+      overflow: hidden;
+      background: var(--empty);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .grid-cell:hover { border-color: var(--accent); transform: scale(1.05); z-index: 2; }
+    .grid-cell.siakap { background: #1a3060; border-color: var(--siakap); color: #90c5ff; }
+    .grid-cell.kaci { background: #3d1a0a; border-color: var(--kaci); color: #ffaa80; }
+    .grid-cell.mixed {
+      background: linear-gradient(135deg, #1a3060 50%, #3d1a0a 50%);
+      border-color: #9a5a00;
+      color: #fff;
+    }
+    .grid-cell.house {
+      background: var(--house);
+      border-color: #6a6a8a;
+      color: #aaa;
+      cursor: default;
+    }
+    .grid-cell.house:hover { transform: none; }
+    .grid-cell.empty-configured {
+      background: var(--empty);
+      border-style: dashed;
+    }
+    /* harvest-ready */
+    .grid-cell.harvest { border-color: var(--warning) !important; box-shadow: 0 0 8px rgba(255,209,102,0.4); }
+    .grid-cell .cell-type { font-size: 8px; font-weight: 700; letter-spacing: 0.5px; }
+    .grid-cell .cell-count { font-size: 11px; font-weight: 700; line-height: 1; }
+    .grid-cell .cell-weight { font-size: 8px; }
+    /* merged cells: hidden slave cells */
+    .grid-cell.merged-slave { display: none; }
+    /* master of merged cell */
+    .grid-cell.merged-master {
+      /* width adjusted by JS */
+    }
+
+    .setup-hint {
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--accent2);
+      margin-bottom: 12px;
+      border: 1px solid var(--accent);
+    }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 0;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 12px auto 0;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-close {
+      background: var(--surface2);
+      border: none;
+      border-radius: 50%;
+      width: 32px; height: 32px;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-body { padding: 16px 20px 30px; }
+
+    /* Setup modal buttons */
+    .cell-type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .cell-type-btn {
+      padding: 14px 8px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+    .cell-type-btn:hover, .cell-type-btn.selected {
+      border-color: var(--accent);
+      background: #0d2a40;
+    }
+    .cell-type-btn .btn-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+
+    /* Fish type selection */
+    .fish-type-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .fish-btn {
+      flex: 1;
+      padding: 12px 8px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .fish-btn.siakap.selected { border-color: var(--siakap); background: #1a3060; color: #90c5ff; }
+    .fish-btn.kaci.selected { border-color: var(--kaci); background: #3d1a0a; color: #ffaa80; }
+    .fish-btn.mixed.selected { border-color: #9a5a00; background: #2a2010; color: #ffcc80; }
+
+    /* Size selection */
+    .size-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .size-btn {
+      flex: 1;
+      padding: 10px 4px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      font-size: 11px;
+      transition: all 0.2s;
+    }
+    .size-btn.selected { border-color: var(--accent); background: #0d2a40; }
+
+    /* Form fields */
+    .form-group { margin-bottom: 14px; }
+    .form-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 15px;
+    }
+    .form-input:focus { outline: none; border-color: var(--accent); }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn-secondary {
+      width: 100%;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn-danger {
+      width: 100%;
+      background: #2a1020;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* Pool detail section */
+    .detail-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .badge {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-siakap { background: #1a3060; color: #90c5ff; }
+    .badge-kaci { background: #3d1a0a; color: #ffaa80; }
+    .badge-mixed { background: #2a2010; color: #ffcc80; }
+    .badge-info { background: var(--surface2); color: var(--text-muted); }
+
+    .info-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .info-card {
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .info-card-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .info-card-value { font-size: 18px; font-weight: 700; color: var(--accent2); }
+    .info-card-unit { font-size: 11px; color: var(--text-muted); }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 16px 0 10px;
+    }
+
+    .harvest-list { }
+    .harvest-item {
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .harvest-item-left .harvest-date { font-size: 12px; color: var(--text-muted); }
+    .harvest-item-left .harvest-detail { font-size: 14px; font-weight: 600; }
+    .harvest-item-right { text-align: right; }
+    .harvest-amount { font-size: 15px; font-weight: 700; color: var(--success); }
+    .harvest-weight { font-size: 11px; color: var(--text-muted); }
+
+    .action-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+    /* ─── SALES TAB ─── */
+    .sales-container { padding: 12px 16px; }
+    .summary-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .summary-card.full { grid-column: 1 / -1; }
+    .summary-card-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .summary-card-value { font-size: 24px; font-weight: 700; color: var(--accent2); }
+    .summary-card-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .sales-list { }
+    .sale-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .sale-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .sale-pool { font-size: 13px; font-weight: 700; color: var(--accent2); }
+    .sale-date { font-size: 12px; color: var(--text-muted); }
+    .sale-details {
+      display: flex;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .sale-detail-item { color: var(--text-muted); }
+    .sale-detail-item span { color: var(--text); font-weight: 600; }
+    .sale-total {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--success);
+      margin-top: 8px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ─── SETUP TAB ─── */
+    .settings-container { padding: 16px; }
+    .settings-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .settings-section-title {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .settings-row {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row-label { font-size: 15px; }
+    .settings-row-value { font-size: 14px; color: var(--text-muted); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state-text { font-size: 14px; }
+
+    /* Notification toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--success);
+      color: #000;
+      padding: 12px 24px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 500;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (min-width: 500px) {
+      .grid-cell { width: 60px; height: 60px; font-size: 10px; }
+      .grid-col-label { width: 62px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Language Selection -->
+<div id="lang-screen">
+  <div class="lang-logo">🐟</div>
+  <div class="lang-title">Fish Farm Inventory<br>选择语言 / Select Language</div>
+  <div class="lang-grid">
+    <button class="lang-btn" onclick="setLang('zh')">
+      <span class="flag">🇨🇳</span>
+      <span class="name">华文</span>
+    </button>
+    <button class="lang-btn" onclick="setLang('en')">
+      <span class="flag">🇬🇧</span>
+      <span class="name">English</span>
+    </button>
+    <button class="lang-btn" onclick="setLang('ms')">
+      <span class="flag">🇲🇾</span>
+      <span class="name">Bahasa Melayu</span>
+    </button>
+    <button class="lang-btn" onclick="setLang('my')">
+      <span class="flag">🇲🇲</span>
+      <span class="name">မြန်မာ</span>
+    </button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-title" id="header-title">🐟 Fish Farm</div>
+      <div class="header-sub" id="header-sub">9×9 Grid</div>
+    </div>
+    <button class="lang-switch-btn" onclick="showLangScreen()" id="lang-btn-label">语言</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('map')" id="tab-map">
+      <span class="tab-icon">🗺️</span>
+      <span id="tab-map-label">Farm Map</span>
+    </div>
+    <div class="tab" onclick="switchTab('sales')" id="tab-sales">
+      <span class="tab-icon">💰</span>
+      <span id="tab-sales-label">Sales</span>
+    </div>
+    <div class="tab" onclick="switchTab('settings')" id="tab-settings">
+      <span class="tab-icon">⚙️</span>
+      <span id="tab-settings-label">Settings</span>
+    </div>
+  </div>
+
+  <!-- MAP TAB -->
+  <div id="tab-content-map" class="map-container">
+    <div class="setup-hint" id="setup-hint">
+      👆 <span id="setup-hint-text">Tap any cell to configure it as a cage, house, or empty space.</span>
+    </div>
+    <div class="map-legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#1a3060;border:1px solid var(--siakap)"></div>
+        <span>Siakap</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#3d1a0a;border:1px solid var(--kaci)"></div>
+        <span>Kaci</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:linear-gradient(135deg,#1a3060 50%,#3d1a0a 50%);border:1px solid #9a5a00"></div>
+        <span id="legend-mixed">Mixed</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--house);border:1px solid #6a6a8a"></div>
+        <span id="legend-house">House</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--empty);border:1px dashed var(--border)"></div>
+        <span id="legend-empty">Empty</span>
+      </div>
+    </div>
+    <div class="grid-wrapper">
+      <div class="grid-header-row" id="grid-header"></div>
+      <div id="grid-body"></div>
+    </div>
+  </div>
+
+  <!-- SALES TAB -->
+  <div id="tab-content-sales" style="display:none">
+    <div class="sales-container">
+      <div class="filter-row" id="filter-row">
+        <button class="filter-btn active" onclick="filterSales('all')" id="filter-all">All</button>
+        <button class="filter-btn" onclick="filterSales('siakap')" id="filter-siakap">Siakap</button>
+        <button class="filter-btn" onclick="filterSales('kaci')" id="filter-kaci">Kaci</button>
+      </div>
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div class="summary-card-label" id="lbl-total-revenue">Total Revenue</div>
+          <div class="summary-card-value" id="val-total-revenue">RM 0</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-card-label" id="lbl-total-kg">Total kg</div>
+          <div class="summary-card-value" id="val-total-kg">0 kg</div>
+        </div>
+        <div class="summary-card full">
+          <div class="summary-card-label" id="lbl-transactions">Transactions</div>
+          <div class="summary-card-value" id="val-transactions">0</div>
+        </div>
+      </div>
+      <div id="sales-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div id="tab-content-settings" style="display:none">
+    <div class="settings-container">
+      <div class="settings-section">
+        <div class="settings-section-title" id="lbl-language-settings">Language / 语言</div>
+        <div class="settings-row" onclick="showLangScreen()">
+          <div class="settings-row-label" id="lbl-change-language">Change Language</div>
+          <div class="settings-row-value" id="current-lang-display">EN</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title" id="lbl-farm-settings">Farm Settings</div>
+        <div class="settings-row" onclick="resetFarm()">
+          <div class="settings-row-label" id="lbl-reset-map" style="color:var(--danger)">Reset Farm Map</div>
+          <div class="settings-row-value">→</div>
+        </div>
+        <div class="settings-row" onclick="exportData()">
+          <div class="settings-row-label" id="lbl-export">Export Data</div>
+          <div class="settings-row-value">→</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Info</div>
+        <div class="settings-row">
+          <div class="settings-row-label">Version</div>
+          <div class="settings-row-value">1.0.0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cell Config Modal -->
+<div class="modal-overlay" id="cell-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-cell-title">Cell A1</div>
+      <button class="modal-close" onclick="closeModal('cell-modal')">×</button>
+    </div>
+    <div class="modal-body" id="cell-modal-body">
+      <!-- dynamic content -->
+    </div>
+  </div>
+</div>
+
+<!-- Pool Detail Modal -->
+<div class="modal-overlay" id="pool-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-pool-title">Pool A1</div>
+      <button class="modal-close" onclick="closeModal('pool-modal')">×</button>
+    </div>
+    <div class="modal-body" id="pool-modal-body"></div>
+  </div>
+</div>
+
+<!-- Action Modal (add stock / measure weight / record sale) -->
+<div class="modal-overlay" id="action-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-action-title">Action</div>
+      <button class="modal-close" onclick="closeModal('action-modal')">×</button>
+    </div>
+    <div class="modal-body" id="action-modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────
+// TRANSLATIONS
+// ─────────────────────────────────────────
+const T = {
+  en: {
+    title: '🐟 Fish Farm',
+    subtitle: '9×9 Grid',
+    langBtn: 'Lang',
+    tabMap: 'Farm Map',
+    tabSales: 'Sales',
+    tabSettings: 'Settings',
+    setupHint: 'Tap any cell to set it up as a cage, house, or empty space.',
+    legendMixed: 'Mixed',
+    legendHouse: 'House',
+    legendEmpty: 'Empty',
+    cellType: 'Cell Type',
+    cage: '🐟 Cage',
+    house: '🏠 House',
+    emptyCell: '⬜ Empty',
+    fishType: 'Fish Type',
+    cageSize: 'Cage Size',
+    size11: '1×1',
+    size12: '1×2',
+    size21: '2×1',
+    size22: '2×2',
+    stockDate: 'Stock Date',
+    quantity: 'Quantity (fish)',
+    avgWeight: 'Avg Weight (kg)',
+    saveConfig: 'Save',
+    editPool: 'Edit Pool',
+    addStock: '+ Stock In',
+    measureWeight: '📏 Measure Weight',
+    recordSale: '💰 Record Sale',
+    clearPool: '🗑️ Clear Pool',
+    stockDate2: 'Stock-In Date',
+    totalFish: 'Total Fish',
+    avgWeightLabel: 'Avg Weight',
+    lastMeasured: 'Last Measured',
+    salesHistory: 'Sales History',
+    noSales: 'No sales yet',
+    saleDate: 'Date',
+    qty: 'Qty',
+    weight: 'Weight (kg)',
+    pricePerKg: 'Price (RM/kg)',
+    totalRM: 'Total (RM)',
+    saveSale: 'Record Sale',
+    saveWeight: 'Save Weight',
+    totalRevenue: 'Total Revenue',
+    totalKg: 'Total Weight',
+    transactions: 'Transactions',
+    langSettings: 'Language',
+    changeLang: 'Change Language',
+    farmSettings: 'Farm Settings',
+    resetMap: 'Reset Farm Map',
+    exportData: 'Export Data',
+    confirmReset: 'Reset all farm data? This cannot be undone!',
+    saved: '✓ Saved!',
+    saleRecorded: '✓ Sale Recorded!',
+    weightSaved: '✓ Weight Updated!',
+    poolCleared: '✓ Pool Cleared!',
+    stockIn: '+ Stock In',
+    note: 'Note (optional)',
+    siakap: 'Siakap',
+    kaci: 'Kaci',
+    mixed: 'Mixed',
+  },
+  zh: {
+    title: '🐟 鱼场管理',
+    subtitle: '9×9 鱼池',
+    langBtn: '语言',
+    tabMap: '鱼场地图',
+    tabSales: '出货记录',
+    tabSettings: '设置',
+    setupHint: '点击任何格子来设置鱼网、屋子或空格。',
+    legendMixed: '混养',
+    legendHouse: '屋子',
+    legendEmpty: '空格',
+    cellType: '格子类型',
+    cage: '🐟 鱼网',
+    house: '🏠 屋子',
+    emptyCell: '⬜ 空格',
+    fishType: '鱼的种类',
+    cageSize: '网的大小',
+    size11: '1×1',
+    size12: '1×2',
+    size21: '2×1',
+    size22: '2×2',
+    stockDate: '入池日期',
+    quantity: '数量（条）',
+    avgWeight: '平均重量（kg）',
+    saveConfig: '保存',
+    editPool: '编辑',
+    addStock: '+ 入池',
+    measureWeight: '📏 更新重量',
+    recordSale: '💰 记录出货',
+    clearPool: '🗑️ 清空鱼池',
+    stockDate2: '入池日期',
+    totalFish: '总数量',
+    avgWeightLabel: '平均重量',
+    lastMeasured: '最后测量',
+    salesHistory: '出货记录',
+    noSales: '暂无出货记录',
+    saleDate: '日期',
+    qty: '数量（条）',
+    weight: '重量（kg）',
+    pricePerKg: '价格（RM/kg）',
+    totalRM: '总金额（RM）',
+    saveSale: '记录出货',
+    saveWeight: '保存重量',
+    totalRevenue: '总收入',
+    totalKg: '总重量',
+    transactions: '出货次数',
+    langSettings: '语言设置',
+    changeLang: '更换语言',
+    farmSettings: '鱼场设置',
+    resetMap: '重置鱼场地图',
+    exportData: '导出数据',
+    confirmReset: '重置所有数据？此操作无法撤销！',
+    saved: '✓ 已保存！',
+    saleRecorded: '✓ 出货已记录！',
+    weightSaved: '✓ 重量已更新！',
+    poolCleared: '✓ 鱼池已清空！',
+    stockIn: '+ 入池',
+    note: '备注（可选）',
+    siakap: 'Siakap',
+    kaci: 'Kaci',
+    mixed: '混养',
+  },
+  ms: {
+    title: '🐟 Ladang Ikan',
+    subtitle: '9×9 Grid',
+    langBtn: 'Bahasa',
+    tabMap: 'Peta Ladang',
+    tabSales: 'Jualan',
+    tabSettings: 'Tetapan',
+    setupHint: 'Ketik mana-mana sel untuk tetapkan ia sebagai sangkar, rumah atau kosong.',
+    legendMixed: 'Campuran',
+    legendHouse: 'Rumah',
+    legendEmpty: 'Kosong',
+    cellType: 'Jenis Sel',
+    cage: '🐟 Sangkar',
+    house: '🏠 Rumah',
+    emptyCell: '⬜ Kosong',
+    fishType: 'Jenis Ikan',
+    cageSize: 'Saiz Sangkar',
+    size11: '1×1',
+    size12: '1×2',
+    size21: '2×1',
+    size22: '2×2',
+    stockDate: 'Tarikh Masuk',
+    quantity: 'Kuantiti (ekor)',
+    avgWeight: 'Berat Purata (kg)',
+    saveConfig: 'Simpan',
+    editPool: 'Edit',
+    addStock: '+ Masuk Ikan',
+    measureWeight: '📏 Ukur Berat',
+    recordSale: '💰 Rekod Jualan',
+    clearPool: '🗑️ Kosongkan',
+    stockDate2: 'Tarikh Masuk',
+    totalFish: 'Jumlah Ikan',
+    avgWeightLabel: 'Berat Purata',
+    lastMeasured: 'Terakhir Diukur',
+    salesHistory: 'Sejarah Jualan',
+    noSales: 'Tiada jualan lagi',
+    saleDate: 'Tarikh',
+    qty: 'Kuantiti',
+    weight: 'Berat (kg)',
+    pricePerKg: 'Harga (RM/kg)',
+    totalRM: 'Jumlah (RM)',
+    saveSale: 'Rekod Jualan',
+    saveWeight: 'Simpan Berat',
+    totalRevenue: 'Jumlah Hasil',
+    totalKg: 'Jumlah kg',
+    transactions: 'Transaksi',
+    langSettings: 'Bahasa',
+    changeLang: 'Tukar Bahasa',
+    farmSettings: 'Tetapan Ladang',
+    resetMap: 'Reset Peta Ladang',
+    exportData: 'Eksport Data',
+    confirmReset: 'Reset semua data? Tindakan ini tidak boleh dibatalkan!',
+    saved: '✓ Disimpan!',
+    saleRecorded: '✓ Jualan direkodkan!',
+    weightSaved: '✓ Berat dikemaskini!',
+    poolCleared: '✓ Sangkar dikosongkan!',
+    stockIn: '+ Masuk Ikan',
+    note: 'Nota (pilihan)',
+    siakap: 'Siakap',
+    kaci: 'Kaci',
+    mixed: 'Campuran',
+  },
+  my: {
+    title: '🐟 ငါးမွေးမြူရေးခြံ',
+    subtitle: '9×9 ကန်',
+    langBtn: 'ဘာသာ',
+    tabMap: 'ခြံမြေပုံ',
+    tabSales: 'ရောင်းချမှု',
+    tabSettings: 'ဆက်တင်',
+    setupHint: 'မည်သည့်ဆဲလ်ကိုမဆို သတ်မှတ်ရန် နှိပ်ပါ။',
+    legendMixed: 'ရောစပ်',
+    legendHouse: 'အိမ်',
+    legendEmpty: 'အလွတ်',
+    cellType: 'ဆဲလ်အမျိုးအစား',
+    cage: '🐟 ငါးကန်',
+    house: '🏠 အိမ်',
+    emptyCell: '⬜ အလွတ်',
+    fishType: 'ငါးအမျိုးအစား',
+    cageSize: 'ကန်အရွယ်',
+    size11: '1×1',
+    size12: '1×2',
+    size21: '2×1',
+    size22: '2×2',
+    stockDate: 'ငါးသွင်းသည့်နေ့',
+    quantity: 'အရေအတွက် (ကောင်)',
+    avgWeight: 'ပျမ်းမျှအလေးချိန် (kg)',
+    saveConfig: 'သိမ်းဆည်း',
+    editPool: 'တည်းဖြတ်',
+    addStock: '+ ငါးသွင်း',
+    measureWeight: '📏 အလေးချိန်တိုင်း',
+    recordSale: '💰 ရောင်းချမှုမှတ်တမ်း',
+    clearPool: '🗑️ ဖျက်သိမ်း',
+    stockDate2: 'ငါးသွင်းသည့်နေ့',
+    totalFish: 'ငါးစုစုပေါင်း',
+    avgWeightLabel: 'ပျမ်းမျှအလေးချိန်',
+    lastMeasured: 'နောက်ဆုံးတိုင်းသည့်နေ့',
+    salesHistory: 'ရောင်းချမှုမှတ်တမ်း',
+    noSales: 'ရောင်းချမှုမရှိသေး',
+    saleDate: 'နေ့စွဲ',
+    qty: 'အရေအတွက်',
+    weight: 'အလေးချိန် (kg)',
+    pricePerKg: 'တန်ဖိုး (RM/kg)',
+    totalRM: 'စုစုပေါင်း (RM)',
+    saveSale: 'ရောင်းချမှုသိမ်း',
+    saveWeight: 'အလေးချိန်သိမ်း',
+    totalRevenue: 'စုစုပေါင်းဝင်ငွေ',
+    totalKg: 'စုစုပေါင်း kg',
+    transactions: 'ငွေပေးငွေယူ',
+    langSettings: 'ဘာသာစကား',
+    changeLang: 'ဘာသာပြောင်း',
+    farmSettings: 'ခြံဆက်တင်',
+    resetMap: 'ခြံမြေပုံပြန်လည်သတ်မှတ်',
+    exportData: 'ဒေတာထုတ်ယူ',
+    confirmReset: 'ဒေတာအားလုံးဖျက်မလား? ဤလုပ်ဆောင်ချက်ကို နောက်ပြန်ပြင်မရပါ!',
+    saved: '✓ သိမ်းဆည်းပြီး!',
+    saleRecorded: '✓ ရောင်းချမှုမှတ်ပြီး!',
+    weightSaved: '✓ အလေးချိန်အပ်ဒိတ်လုပ်ပြီး!',
+    poolCleared: '✓ ကန်ဖျက်သိမ်းပြီး!',
+    stockIn: '+ ငါးသွင်း',
+    note: 'မှတ်ချက် (ရွေးချယ်နိုင်)',
+    siakap: 'Siakap',
+    kaci: 'Kaci',
+    mixed: 'ရောစပ်',
+  }
+};
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let lang = localStorage.getItem('fish_lang') || null;
+let state = JSON.parse(localStorage.getItem('fish_state') || 'null') || {
+  // cells: { "A1": { type: "cage"|"house"|"empty", fish:"siakap"|"kaci"|"mixed", size:"1x1"|"1x2"|"2x1"|"2x2", stockDate, quantity, avgWeight, lastMeasured, notes:"" } }
+  cells: {},
+  sales: [] // { id, poolId, date, fishType, qty, weightKg, pricePerKg, totalRM, note }
+};
+
+const ROWS = ['A','B','C','D','E','F','G','H','I'];
+const COLS = [1,2,3,4,5,6,7,8,9];
+
+function save() {
+  localStorage.setItem('fish_state', JSON.stringify(state));
+}
+
+function t(key) {
+  return (T[lang] || T.en)[key] || key;
+}
+
+// ─────────────────────────────────────────
+// LANG
+// ─────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('fish_lang', l);
+  document.getElementById('lang-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  applyTranslations();
+  renderGrid();
+  renderSales();
+}
+
+function showLangScreen() {
+  document.getElementById('lang-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function applyTranslations() {
+  document.getElementById('header-title').textContent = t('title');
+  document.getElementById('header-sub').textContent = t('subtitle');
+  document.getElementById('lang-btn-label').textContent = t('langBtn');
+  document.getElementById('tab-map-label').textContent = t('tabMap');
+  document.getElementById('tab-sales-label').textContent = t('tabSales');
+  document.getElementById('tab-settings-label').textContent = t('tabSettings');
+  document.getElementById('setup-hint-text').textContent = t('setupHint');
+  document.getElementById('legend-mixed').textContent = t('legendMixed');
+  document.getElementById('legend-house').textContent = t('legendHouse');
+  document.getElementById('legend-empty').textContent = t('legendEmpty');
+  document.getElementById('lbl-total-revenue').textContent = t('totalRevenue');
+  document.getElementById('lbl-total-kg').textContent = t('totalKg');
+  document.getElementById('lbl-transactions').textContent = t('transactions');
+  document.getElementById('lbl-language-settings').textContent = t('langSettings');
+  document.getElementById('lbl-change-language').textContent = t('changeLang');
+  document.getElementById('lbl-farm-settings').textContent = t('farmSettings');
+  document.getElementById('lbl-reset-map').textContent = t('resetMap');
+  document.getElementById('lbl-export').textContent = t('exportData');
+  document.getElementById('current-lang-display').textContent = lang.toUpperCase();
+  document.getElementById('filter-all').textContent = 'All';
+  document.getElementById('filter-siakap').textContent = 'Siakap';
+  document.getElementById('filter-kaci').textContent = 'Kaci';
+}
+
+// ─────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────
+function switchTab(tab) {
+  ['map','sales','settings'].forEach(t => {
+    document.getElementById('tab-content-' + t).style.display = t === tab ? '' : 'none';
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'sales') renderSales();
+}
+
+// ─────────────────────────────────────────
+// GRID RENDERING
+// ─────────────────────────────────────────
+function renderGrid() {
+  const header = document.getElementById('grid-header');
+  const body = document.getElementById('grid-body');
+
+  header.innerHTML = '';
+  COLS.forEach(c => {
+    const lbl = document.createElement('div');
+    lbl.className = 'grid-col-label';
+    lbl.textContent = c;
+    header.appendChild(lbl);
+  });
+
+  body.innerHTML = '';
+
+  // Track which cells are slaves (part of a merged cage)
+  const slaves = new Set();
+  Object.entries(state.cells).forEach(([id, cell]) => {
+    if (cell.type === 'cage' || cell.type === 'house') {
+      const [r, c] = parseId(id);
+      const [rows, cols] = parseSize(cell.size || '1x1');
+      for (let dr = 0; dr < rows; dr++) {
+        for (let dc = 0; dc < cols; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const slaveRow = ROWS[ROWS.indexOf(r) + dr];
+          const slaveCol = c + dc;
+          if (slaveRow && slaveCol <= 9) slaves.add(slaveRow + slaveCol);
+        }
+      }
+    }
+  });
+
+  ROWS.forEach(row => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'grid-row';
+    const label = document.createElement('div');
+    label.className = 'grid-row-label';
+    label.textContent = row;
+    rowEl.appendChild(label);
+
+    COLS.forEach(col => {
+      const id = row + col;
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.id = 'cell-' + id;
+      cell.dataset.id = id;
+
+      if (slaves.has(id)) {
+        cell.classList.add('merged-slave');
+        cell.style.display = 'none';
+        rowEl.appendChild(cell);
+        return;
+      }
+
+      const data = state.cells[id];
+      if (data) {
+        const [rows, cols] = parseSize(data.size || '1x1');
+        // Adjust width for merged cells
+        if (cols > 1 || rows > 1) {
+          // Width: cols * cellWidth + (cols-1) * gap
+          const cellW = 52; // 50px + 2px margin
+          cell.style.width = (cols * cellW - 1) + 'px';
+          cell.style.height = (rows === 2 ? '103px' : '50px');
+        }
+
+        if (data.type === 'cage') {
+          cell.classList.add(data.fish || 'siakap');
+          if (data.fish === 'mixed') cell.classList.add('mixed');
+          cell.innerHTML = `
+            <div class="cell-type">${data.fish === 'siakap' ? 'S' : data.fish === 'kaci' ? 'K' : 'S+K'}</div>
+            <div class="cell-count">${data.quantity || '—'}</div>
+            <div class="cell-weight">${data.avgWeight ? data.avgWeight + 'kg' : ''}</div>
+          `;
+          cell.onclick = () => openPoolDetail(id);
+        } else if (data.type === 'house') {
+          cell.classList.add('house');
+          cell.innerHTML = `<div style="font-size:20px">🏠</div>`;
+          cell.onclick = () => openCellConfig(id);
+        } else {
+          cell.classList.add('empty-configured');
+          cell.innerHTML = `<div style="font-size:16px">⬜</div>`;
+          cell.onclick = () => openCellConfig(id);
+        }
+      } else {
+        cell.innerHTML = `<div style="font-size:11px;color:var(--text-muted)">${id}</div>`;
+        cell.onclick = () => openCellConfig(id);
+      }
+
+      rowEl.appendChild(cell);
+    });
+
+    body.appendChild(rowEl);
+  });
+}
+
+function parseId(id) {
+  return [id[0], parseInt(id.slice(1))];
+}
+function parseSize(size) {
+  const [r, c] = size.split('x').map(Number);
+  return [r, c];
+}
+
+// ─────────────────────────────────────────
+// CELL CONFIG MODAL (setup)
+// ─────────────────────────────────────────
+let currentCellId = null;
+let configState = { type: null, fish: null, size: '1x1' };
+
+function openCellConfig(id) {
+  currentCellId = id;
+  const data = state.cells[id] || {};
+  configState = { type: data.type || null, fish: data.fish || 'siakap', size: data.size || '1x1' };
+
+  document.getElementById('modal-cell-title').textContent = `${t('cellType')} — ${id}`;
+  renderCellConfigBody();
+  document.getElementById('cell-modal').classList.add('open');
+}
+
+function renderCellConfigBody() {
+  const data = state.cells[currentCellId] || {};
+  const body = document.getElementById('cell-modal-body');
+
+  body.innerHTML = `
+    <div class="section-title">${t('cellType')}</div>
+    <div class="cell-type-grid">
+      <button class="cell-type-btn ${configState.type === 'cage' ? 'selected' : ''}" onclick="selectCellType('cage')">
+        <span class="btn-icon">🐟</span>${t('cage').replace('🐟 ','')}
+      </button>
+      <button class="cell-type-btn ${configState.type === 'house' ? 'selected' : ''}" onclick="selectCellType('house')">
+        <span class="btn-icon">🏠</span>${t('house').replace('🏠 ','')}
+      </button>
+      <button class="cell-type-btn ${configState.type === 'empty' ? 'selected' : ''}" onclick="selectCellType('empty')">
+        <span class="btn-icon">⬜</span>${t('emptyCell').replace('⬜ ','')}
+      </button>
+    </div>
+
+    ${configState.type === 'cage' ? `
+      <div class="section-title">${t('fishType')}</div>
+      <div class="fish-type-row">
+        <button class="fish-btn siakap ${configState.fish === 'siakap' ? 'selected' : ''}" onclick="selectFish('siakap')">Siakap</button>
+        <button class="fish-btn kaci ${configState.fish === 'kaci' ? 'selected' : ''}" onclick="selectFish('kaci')">Kaci</button>
+        <button class="fish-btn mixed ${configState.fish === 'mixed' ? 'selected' : ''}" onclick="selectFish('mixed')">${t('mixed')}</button>
+      </div>
+
+      <div class="section-title">${t('cageSize')}</div>
+      <div class="size-row">
+        ${['1x1','1x2','2x1','2x2'].map(s => `
+          <button class="size-btn ${configState.size === s ? 'selected' : ''}" onclick="selectSize('${s}')">${s.replace('x','×')}</button>
+        `).join('')}
+      </div>
+
+      <div class="section-title">${t('stockDate')}</div>
+      <div class="form-group">
+        <input type="date" class="form-input" id="cfg-date" value="${data.stockDate || new Date().toISOString().split('T')[0]}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('quantity')}</label>
+        <input type="number" class="form-input" id="cfg-qty" value="${data.quantity || ''}" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('avgWeight')}</label>
+        <input type="number" step="0.01" class="form-input" id="cfg-weight" value="${data.avgWeight || ''}" placeholder="0.00">
+      </div>
+    ` : ''}
+
+    ${configState.type === 'house' || configState.type === 'cage' ? `
+      <div class="section-title">${t('cageSize')}</div>
+      <div class="size-row">
+        ${['1x1','1x2','2x1','2x2'].map(s => `
+          <button class="size-btn ${configState.size === s ? 'selected' : ''}" onclick="selectSize('${s}')">${s.replace('x','×')}</button>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    ${configState.type ? `<button class="btn-primary" onclick="saveCellConfig()">${t('saveConfig')}</button>` : ''}
+    ${state.cells[currentCellId] ? `<button class="btn-danger" onclick="clearCell()">${t('clearPool')}</button>` : ''}
+  `;
+}
+
+function selectCellType(type) {
+  configState.type = type;
+  renderCellConfigBody();
+}
+function selectFish(fish) {
+  configState.fish = fish;
+  renderCellConfigBody();
+}
+function selectSize(size) {
+  configState.size = size;
+  renderCellConfigBody();
+}
+
+function saveCellConfig() {
+  const existing = state.cells[currentCellId] || {};
+  const newData = { type: configState.type, size: configState.size };
+
+  if (configState.type === 'cage') {
+    newData.fish = configState.fish;
+    newData.stockDate = document.getElementById('cfg-date')?.value || existing.stockDate;
+    newData.quantity = parseInt(document.getElementById('cfg-qty')?.value) || existing.quantity || 0;
+    newData.avgWeight = parseFloat(document.getElementById('cfg-weight')?.value) || existing.avgWeight || 0;
+    newData.lastMeasured = existing.lastMeasured || newData.stockDate;
+    newData.sales = existing.sales || [];
+  }
+
+  state.cells[currentCellId] = newData;
+  save();
+  closeModal('cell-modal');
+  renderGrid();
+  showToast(t('saved'));
+}
+
+function clearCell() {
+  if (!confirm(t('confirmReset').replace('Reset all farm data?','Clear this cell?').replace(' This cannot be undone!',''))) return;
+  delete state.cells[currentCellId];
+  save();
+  closeModal('cell-modal');
+  renderGrid();
+  showToast(t('poolCleared'));
+}
+
+// ─────────────────────────────────────────
+// POOL DETAIL MODAL
+// ─────────────────────────────────────────
+function openPoolDetail(id) {
+  const data = state.cells[id];
+  if (!data || data.type !== 'cage') return;
+
+  currentCellId = id;
+  document.getElementById('modal-pool-title').textContent = `${t('cage').replace('🐟 ','')} ${id}`;
+
+  const poolSales = state.sales.filter(s => s.poolId === id);
+  const totalSaleRM = poolSales.reduce((a,s) => a + s.totalRM, 0);
+  const totalSaleKg = poolSales.reduce((a,s) => a + s.weightKg, 0);
+
+  const fishLabel = data.fish === 'mixed' ? t('mixed') : data.fish;
+  const badgeClass = data.fish === 'siakap' ? 'badge-siakap' : data.fish === 'kaci' ? 'badge-kaci' : 'badge-mixed';
+
+  document.getElementById('pool-modal-body').innerHTML = `
+    <div class="detail-badges">
+      <span class="badge ${badgeClass}">${fishLabel}</span>
+      <span class="badge badge-info">${(data.size||'1x1').replace('x','×')}</span>
+    </div>
+
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="info-card-label">${t('totalFish')}</div>
+        <div class="info-card-value">${data.quantity || 0}</div>
+        <div class="info-card-unit">${t('qty')}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">${t('avgWeightLabel')}</div>
+        <div class="info-card-value">${data.avgWeight || '—'}</div>
+        <div class="info-card-unit">kg</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">${t('stockDate2')}</div>
+        <div class="info-card-value" style="font-size:13px">${data.stockDate || '—'}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">${t('lastMeasured')}</div>
+        <div class="info-card-value" style="font-size:13px">${data.lastMeasured || '—'}</div>
+      </div>
+    </div>
+
+    <div class="section-title">${t('salesHistory')}</div>
+    <div class="harvest-list">
+      ${poolSales.length === 0
+        ? `<div class="empty-state"><div class="empty-state-icon">📦</div><div class="empty-state-text">${t('noSales')}</div></div>`
+        : poolSales.slice().reverse().map(s => `
+          <div class="harvest-item">
+            <div class="harvest-item-left">
+              <div class="harvest-date">${s.date}</div>
+              <div class="harvest-detail">${s.qty} ${t('qty')} · ${s.weightKg}kg</div>
+            </div>
+            <div class="harvest-item-right">
+              <div class="harvest-amount">RM ${s.totalRM.toFixed(2)}</div>
+              <div class="harvest-weight">RM ${s.pricePerKg}/kg</div>
+            </div>
+          </div>
+        `).join('')
+      }
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn-primary" onclick="openAction('sale','${id}')">${t('recordSale')}</button>
+      <button class="btn-secondary" onclick="openAction('weight','${id}')">${t('measureWeight')}</button>
+      <button class="btn-secondary" onclick="closeModal('pool-modal');openCellConfig('${id}')">${t('editPool')}</button>
+    </div>
+  `;
+
+  document.getElementById('pool-modal').classList.add('open');
+}
+
+// ─────────────────────────────────────────
+// ACTION MODAL (sale / weight)
+// ─────────────────────────────────────────
+function openAction(type, id) {
+  currentCellId = id;
+  const data = state.cells[id];
+  closeModal('pool-modal');
+
+  let title, body;
+  const today = new Date().toISOString().split('T')[0];
+
+  if (type === 'sale') {
+    title = `${t('recordSale')} — ${id}`;
+    body = `
+      <div class="form-group">
+        <label class="form-label">${t('saleDate')}</label>
+        <input type="date" class="form-input" id="act-date" value="${today}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('qty')}</label>
+        <input type="number" class="form-input" id="act-qty" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('weight')}</label>
+        <input type="number" step="0.1" class="form-input" id="act-weight" placeholder="0.0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('pricePerKg')}</label>
+        <input type="number" step="0.01" class="form-input" id="act-price" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('note')}</label>
+        <input type="text" class="form-input" id="act-note" placeholder="...">
+      </div>
+      <div id="sale-total" style="text-align:right;font-size:20px;font-weight:700;color:var(--success);padding:8px 0">RM 0.00</div>
+      <button class="btn-primary" onclick="saveSale()">${t('saveSale')}</button>
+    `;
+  } else {
+    title = `${t('measureWeight')} — ${id}`;
+    body = `
+      <div class="form-group">
+        <label class="form-label">${t('lastMeasured')}</label>
+        <input type="date" class="form-input" id="act-date" value="${today}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('avgWeight')}</label>
+        <input type="number" step="0.01" class="form-input" id="act-weight" value="${data.avgWeight || ''}" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">${t('quantity')}</label>
+        <input type="number" class="form-input" id="act-qty" value="${data.quantity || ''}" placeholder="0">
+      </div>
+      <button class="btn-primary" onclick="saveWeight()">${t('saveWeight')}</button>
+    `;
+  }
+
+  document.getElementById('modal-action-title').textContent = title;
+  document.getElementById('action-modal-body').innerHTML = body;
+  document.getElementById('action-modal').classList.add('open');
+
+  if (type === 'sale') {
+    ['act-weight','act-price'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', updateSaleTotal);
+    });
+  }
+}
+
+function updateSaleTotal() {
+  const w = parseFloat(document.getElementById('act-weight')?.value) || 0;
+  const p = parseFloat(document.getElementById('act-price')?.value) || 0;
+  const total = w * p;
+  const el = document.getElementById('sale-total');
+  if (el) el.textContent = `RM ${total.toFixed(2)}`;
+}
+
+function saveSale() {
+  const date = document.getElementById('act-date').value;
+  const qty = parseInt(document.getElementById('act-qty').value) || 0;
+  const weightKg = parseFloat(document.getElementById('act-weight').value) || 0;
+  const pricePerKg = parseFloat(document.getElementById('act-price').value) || 0;
+  const note = document.getElementById('act-note')?.value || '';
+  const totalRM = weightKg * pricePerKg;
+
+  const data = state.cells[currentCellId];
+  state.sales.push({
+    id: Date.now(),
+    poolId: currentCellId,
+    date, qty, weightKg, pricePerKg, totalRM, note,
+    fishType: data.fish
+  });
+
+  // Deduct sold qty from pool
+  if (data.quantity) data.quantity = Math.max(0, data.quantity - qty);
+
+  save();
+  closeModal('action-modal');
+  renderGrid();
+  showToast(t('saleRecorded'));
+}
+
+function saveWeight() {
+  const data = state.cells[currentCellId];
+  data.avgWeight = parseFloat(document.getElementById('act-weight').value) || data.avgWeight;
+  data.quantity = parseInt(document.getElementById('act-qty').value) || data.quantity;
+  data.lastMeasured = document.getElementById('act-date').value;
+  save();
+  closeModal('action-modal');
+  renderGrid();
+  showToast(t('weightSaved'));
+}
+
+// ─────────────────────────────────────────
+// SALES TAB
+// ─────────────────────────────────────────
+let salesFilter = 'all';
+function filterSales(f) {
+  salesFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('filter-' + f)?.classList.add('active');
+  renderSales();
+}
+
+function renderSales() {
+  const filtered = salesFilter === 'all'
+    ? state.sales
+    : state.sales.filter(s => s.fishType === salesFilter);
+
+  const totalRM = filtered.reduce((a,s) => a + s.totalRM, 0);
+  const totalKg = filtered.reduce((a,s) => a + s.weightKg, 0);
+
+  document.getElementById('val-total-revenue').textContent = `RM ${totalRM.toFixed(2)}`;
+  document.getElementById('val-total-kg').textContent = `${totalKg.toFixed(1)} kg`;
+  document.getElementById('val-transactions').textContent = filtered.length;
+
+  const list = document.getElementById('sales-list');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">💰</div><div class="empty-state-text">${t('noSales')}</div></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.slice().reverse().map(s => `
+    <div class="sale-item">
+      <div class="sale-header">
+        <div class="sale-pool">🐟 ${s.poolId} · ${s.fishType}</div>
+        <div class="sale-date">${s.date}</div>
+      </div>
+      <div class="sale-details">
+        <div class="sale-detail-item">${t('qty')}: <span>${s.qty}</span></div>
+        <div class="sale-detail-item">${t('weight')}: <span>${s.weightKg}kg</span></div>
+        <div class="sale-detail-item">RM/kg: <span>${s.pricePerKg}</span></div>
+      </div>
+      <div class="sale-total">RM ${s.totalRM.toFixed(2)}</div>
+      ${s.note ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px">${s.note}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────
+// SETTINGS
+// ─────────────────────────────────────────
+function resetFarm() {
+  if (!confirm(t('confirmReset'))) return;
+  state = { cells: {}, sales: [] };
+  save();
+  renderGrid();
+  renderSales();
+  showToast(t('saved'));
+}
+
+function exportData() {
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'fish_farm_data_' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+}
+
+// ─────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+if (lang) {
+  document.getElementById('lang-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  applyTranslations();
+  renderGrid();
+  renderSales();
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
